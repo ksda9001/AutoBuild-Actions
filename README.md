@@ -1,116 +1,64 @@
-# Actions for Building OpenWrt / AutoUpdate
+# OpenWrt 固件自动构建 / AutoUpdate
 
-![GitHub Stars](https://img.shields.io/github/stars/Hyy2001X/AutoBuild-Actions.svg?style=flat-square&label=Stars&logo=github)
-![GitHub Forks](https://img.shields.io/github/forks/Hyy2001X/AutoBuild-Actions.svg?style=flat-square&label=Forks&logo=github)
+[English](README.en.md)
 
-测试通过的设备: `x86_64`
+基于 GitHub Actions 自动编译 OpenWrt 固件的脚本集合。本仓库保留 [Hyy2001X/AutoBuild-Actions](https://github.com/Hyy2001X/AutoBuild-Actions) 的构建框架，以及设备配置、第三方软件包与固件端更新工具。
 
-支持的源码: `coolsnowwolf/lede`、`immortalwrt/immortalwrt`、`openwrt/openwrt`
+- 原项目记录的测试架构：x86_64；当前工作流配置的目标设备：`d-team_newifi-d2`。两者不是当前所有设备都经过测试的保证。
+- 原项目支持的源码仓库：[coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)、[immortalwrt/immortalwrt](https://github.com/immortalwrt/immortalwrt)、[openwrt/openwrt](https://github.com/openwrt/openwrt)。当前工作流默认使用 LEDE 的 master 分支。
 
-## 部署环境(STEP 1):
+## 项目结构
 
-1. 首先需要获取 **Github Token**: [点击这里](https://github.com/settings/tokens/new) 获取,
+| 路径 | 用途 |
+| --- | --- |
+| [.github/workflows/](.github/workflows/) | 构建触发条件、设备、源码与产物配置 |
+| [Configs/](Configs/) | 公共配置和具体设备的 OpenWrt 配置 |
+| [CustomPackages/](CustomPackages/) | 第三方软件包清单 |
+| [CustomFiles/](CustomFiles/) | 固件附加文件和补丁 |
+| [Scripts/](Scripts/) | 自定义构建、编译辅助、更新和工具箱脚本 |
 
-   `Note`项填写一个名称,`Select scopes`**全部打勾**,完成后点击下方`Generate token`
+## 在自己的 GitHub 仓库中构建
 
-2. 复制页面中生成的 **Token**,**并保存到本地,Token 只会显示一次!**
+1. Fork 本仓库，按 GitHub Actions 的设置启用工作流。审查工作流所需的权限，仅授予构建与发布必要的权限；若确需自行创建 [GitHub Token](https://github.com/settings/tokens/new)，请使用最小权限并通过仓库 Secrets 管理，不要将凭据写入代码或日志。
+2. 从目标设备的有效 OpenWrt `.config` 中确认设备标识，按 [Configs/](Configs/) 的现有命名方式保存配置。配置应匹配实际硬件型号。
+3. 在 [设备构建工作流](.github/workflows/AutoBuild-d-team_newifi-d2.yml) 中核对 `TARGET_PROFILE`、`DEFAULT_SOURCE` 和产物上传选项。
+4. 编辑 [AutoBuild_DiyScript.sh](Scripts/AutoBuild_DiyScript.sh) 与设备对应的 [CustomPackages/](CustomPackages/) 清单。需要继续同步上游时，尽量不要直接改构建公共函数。
+5. 在 GitHub 的 **Actions** 中选择对应设备工作流，点击 **Run workflow**，查看日志与构建产物。当前配置还启用了计划触发（每周五 08:00 UTC）；push 和 Star 触发在仓库当前配置中处于注释状态。
 
-3. **Fork** 我的`AutoBuild-Actions`仓库,然后进入你的`AutoBuild-Actions`仓库进行之后的设置
+设备标识在原有配置中可通过 `CONFIG_TARGET...DEVICE...` 或 `TARGET_PROFILE` 查找（名称不带 `DEVICE_` 前缀）。手动触发的 IP 输入可覆盖默认 LAN IP；具体以工作流为准。可参考原项目的 [cron 说明](https://www.runoob.com/w3cnote/linux-crontab-tasks.html)，不要盲目沿用旧版行号。
 
-4. 点击上方菜单中的`Settings`,依次点击`Secrets`-`New repository secret`
+## 固件定制
 
-   其中`Name`项随意填写,然后将你的 **Token** 粘贴到`Value`项,完成后点击`Add secert`
+[AutoBuild_DiyScript.sh](Scripts/AutoBuild_DiyScript.sh) 中 `Diy_Core()` 的变量：
 
-## 定制固件(STEP 2):
+| 变量 | 含义 |
+| --- | --- |
+| Author | 作者名，留空时由脚本获取 |
+| Default_TARGET_PROFILE | 固件目标设备标识 |
+| Short_Firmware_Date | 短日期或包含时分的日期格式 |
+| Default_LAN_IP | 默认 LAN IP（可由手动输入覆盖） |
+| INCLUDE_AutoBuild_Features | 是否加入 AutoBuild 工具与更新功能 |
+| INCLUDE_DRM_I915 | Intel 图形驱动选项 |
+| INCLUDE_Argon | Argon LuCI 主题及控制器 |
+| INCLUDE_Obsolete_PKG_Compatible | 针对旧版 OpenWrt 19.07/21.02 的实验兼容选项 |
 
-1. 进入你的`AutoBuild-Actions`仓库,**下方所有操作都将在你的`AutoBuild-Actions`仓库下进行**
+原项目还提供 `AddPackage git`、`AddPackage svn` 和 `Copy` 辅助函数，用于添加软件包或复制附加文件；参数以当前脚本实现为准。
 
-   **提示: 下文中所有的 TARGET_PROFILE 均为你的设备名称,可以在 .config 中找到,例如 d-team_newifi-d2**
+## 固件端工具
 
-   **在本地的 .config 文件中获取设备名称:** `egrep -o "CONFIG_TARGET.*DEVICE.*=y" .config | sed -r 's/.*DEVICE_(.*)=y/\1/'`
-   
-   **或者:** `grep 'TARGET_PROFILE' .config`,名称中不应含有 `DEVICE_`
+启用 `INCLUDE_AutoBuild_Features` 后，原有脚本提供 AutoUpdate（检查和更新固件）及 AutoBuild Tools（定制固件工具箱）。源码在 [AutoUpdate.sh](Scripts/AutoUpdate.sh) 和 [AutoBuild_Tools.sh](Scripts/AutoBuild_Tools.sh)。原项目还记录了终端中的 `autoupdate`、`tools` 入口，部分镜像加速功能可能已经失效。更新前务必确认设备和固件型号、校验来自可信来源的镜像、备份配置；不建议依赖未经验证的更新镜像或直接使用会清除配置的选项。
 
-2. 把本地的 `.config` 文件重命名为你设备的 **TARGET_PROFILE** 并上传到`/Configs`目录
+## 当前状态
 
-3. 编辑`.github/workflows/*.yml`文件,修改`第 7 和 32 行`为你设备的 **TARGET_PROFILE**
+仓库包含旧版 OpenWrt 构建配置和第三方脚本。未重新运行固件编译、设备刷写或发布；不能保证当前外部仓库、旧运行器和镜像服务仍兼容。固件刷写只应在自己的设备上进行。
 
-   **使用其他源码** 修改`第 34 行`为源码的仓库地址:分支
+## 鸣谢与许可
 
-4. 按照需求编辑并定制`Scripts/AutoBuild_DiyScript.sh`文件
+- [Hyy2001X/AutoBuild-Actions](https://github.com/Hyy2001X/AutoBuild-Actions)
+- [Lean's LEDE](https://github.com/coolsnowwolf/lede)
+- [P3TERX Actions-OpenWrt](https://github.com/P3TERX/Actions-OpenWrt) 与 [博客教程](https://p3terx.com/archives/build-openwrt-with-github-actions.html)
+- [ImmortalWrt](https://github.com/immortalwrt)
+- [eSir 工作流模板](https://github.com/esirplayground/AutoBuild-OpenWrt/blob/master/.github/workflows/Build_OP_x86_64.yml)
+- 测试与建议：[CurssedCoffin](https://github.com/CurssedCoffin)、[Licsber](https://github.com/Licsber)、[sirliu](https://github.com/sirliu)、[teasiu](https://github.com/teasiu)
 
-   **注意: 为了更方便地同步最新改动,不建议修改 Scripts/AutoBuild_Function.sh 文件**
-
-   **第三方软件包列表** 编辑`CustomPackages`目录下对应的 **TARGET_PROFILE** 的文件,按照现有语法为该设备添加第三方软件包 (可选)
-
-**AutoBuild_DiyScript.sh: Diy_Core() 函数中的变量解释:**
-```
-   Author 作者名称,若该项留空将自动获取
-
-   Default_TARGET_PROFILE 设备名称,获取方法见上方
-   
-   Short_Firmware_Date 固件日期样式,当设置为 true: [20210601] false: [202106012359]
-   
-   Default_LAN_IP 固件 LAN IP 地址,默认为 192.168.1.1
-
-   INCLUDE_AutoBuild_Features 自动添加 AutoBuild 特性到固件
-
-   INCLUDE_DRM_I915 自动勾选 Intel Graphics 驱动
-
-   INCLUDE_Argon 自动添加 luci-theme-argon 主题和控制器
-
-   INCLUDE_Obsolete_PKG_Compatible 优化原生 OpenWrt-19.07、21.02 支持 (测试特性)
-   
-   注: 若要启用某项功能,请将该值修改为 true,禁用某项功能则修改为 false 或留空
-```
-**其他指令:** 编辑`Scripts/AutoBuild_DiyScript.sh`,参照下方语法:
-```
-   [使用 git clone 拉取文件]  AddPackage git 存放位置 软件包名 仓库地址 分支
-
-   [使用 svn co 拉取文件]  AddPackage svn 存放位置 软件包名 仓库地址/branches/分支/路径
-
-   [复制 /CustomFiles 文件到源码] Copy 文件(夹)名称 目标路径 新名称[可选]
-```
-## 编译固件(STEP 3):
-
-   **一键编译** 先删除`第 26-27 行`的注释并保存,单(双)击重新点亮右上角的 **Star** 即可一键编译
-
-   **定时编译** 先删除`第 23-24 行`的注释,然后按需修改相关参数并保存,[使用方法](https://www.runoob.com/w3cnote/linux-crontab-tasks.html)
-
-   **手动编译** 点击上方`Actions`,选择你要编译的设备名称,点击右方`Run workflow`,点击绿色按钮即可开始编译
-   
-   **临时修改 IP 地址** 该功能仅在**手动编译**时生效,点击`Run workflow`后即可输入 IP 地址(优先级**高于** `Default_LAN_IP`)
-
-## 使用 AutoUpdate 一键更新脚本:
-
-   首先需要打开`TTYD 终端`或者在浏览器输入`IP 地址:7681`,按需输入下方指令:
-
-   检查并更新固件(保留配置),输入: `autoupdate`或`bash /bin/AutoUpdate.sh`
-
-   更新固件(FastGit 镜像加速): `autoupdate -P`
-
-   更新固件(不保留配置): `autoupdate -n`或`autoupdate -n -P`
-
-   查看更多使用方法: `autoUpdate --help`
-
-   **注意: 该功能需要在 Diy-Core() 函数中设置`INCLUDE_AutoBuild_Features`为`true`**
-
-## 使用 AutoBuild 固件工具箱:
-
-   打开`TTYD 终端`,输入`tools`或`bash /bin/AutoBuild_Tools.sh`
-
-   **注意: 该功能需要在 Diy-Core() 函数中设置`INCLUDE_AutoBuild_Features`为`true`**
-
-## 鸣谢
-
-   - [Lean's Openwrt Source code](https://github.com/coolsnowwolf/lede)
-
-   - [P3TERX's Actions-OpenWrt Project](https://github.com/P3TERX/Actions-OpenWrt)
-
-   - [P3TERX's Blog](https://p3terx.com/archives/build-openwrt-with-github-actions.html)
-
-   - [ImmortalWrt's Source code](https://github.com/immortalwrt)
-
-   - [eSir 's workflow template](https://github.com/esirplayground/AutoBuild-OpenWrt/blob/master/.github/workflows/Build_OP_x86_64.yml)
-
-   - 测试与建议: [CurssedCoffin](https://github.com/CurssedCoffin) [Licsber](https://github.com/Licsber) [sirliu](https://github.com/sirliu) [teasiu](https://github.com/teasiu)
+[MIT License](LICENSE)，保留上游原始版权声明。
