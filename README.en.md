@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-A GitHub Actions toolkit for compiling OpenWrt firmware. This repository retains the build framework from [Hyy2001X/AutoBuild-Actions](https://github.com/Hyy2001X/AutoBuild-Actions), device-specific configuration, package customization and firmware-side update utilities.
+A GitHub Actions toolkit for compiling device-specific OpenWrt firmware. This repository retains the build framework from [Hyy2001X/AutoBuild-Actions](https://github.com/Hyy2001X/AutoBuild-Actions), device-specific configuration, package customization and firmware-side update utilities.
 
 - The original project's tested architecture was x86_64. The checked-in workflow currently targets `d-team_newifi-d2`; neither is evidence of current testing for every device.
 - Source trees listed by the original project: [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede), [immortalwrt/immortalwrt](https://github.com/immortalwrt/immortalwrt) and [openwrt/openwrt](https://github.com/openwrt/openwrt). The current workflow defaults to LEDE master.
@@ -48,6 +48,16 @@ The original project also provides `AddPackage git`, `AddPackage svn` and `Copy`
 
 When `INCLUDE_AutoBuild_Features` is enabled, the original scripts provide the AutoUpdate utility and firmware toolbox. See [AutoUpdate.sh](Scripts/AutoUpdate.sh) and [AutoBuild_Tools.sh](Scripts/AutoBuild_Tools.sh); the original project documents the `autoupdate` and `tools` terminal entry points. Older mirrors may no longer work. Check the exact firmware target, verify a trusted image and back up the router configuration before updating. Do not rely on unverified mirrors or select options that erase configuration without a backup.
 
+## First use: from device configuration to an artifact
+
+Use this repository to define a repeatable CI build for a compatible OpenWrt router you administer, not as a universal image download.
+
+1. Identify the device in the relevant OpenWrt build tree. Check whether [Configs/d-team_newifi-d2](Configs/d-team_newifi-d2) actually matches your hardware; otherwise prepare a separate configuration.
+2. Inspect the target, source branch and artifact toggles in the [checked-in workflow](.github/workflows/AutoBuild-d-team_newifi-d2.yml). Do not enable automatic releases or flash a device just to check configuration.
+3. In your own GitHub fork, select Actions → the device workflow → Run workflow. A successful build should finish configuration and compilation and expose an artifact if its upload option is enabled.
+
+If there is no artifact, inspect the upload settings and script outcome. If a package is missing, compare its availability with the selected source branch and profile. A failed CI build does not imply a problem with firmware already installed on a router.
+
 ## Status
 
 This is an older build configuration with third-party scripts. A firmware build, flash and release have not been rerun during this documentation review. Compatibility with current sources, hosting, runners and hardware is not guaranteed. Flash firmware only on hardware you own or are authorized to administer.
@@ -62,3 +72,4 @@ This is an older build configuration with third-party scripts. A firmware build,
 - Testing and suggestions: [CurssedCoffin](https://github.com/CurssedCoffin), [Licsber](https://github.com/Licsber), [sirliu](https://github.com/sirliu), [teasiu](https://github.com/teasiu)
 
 [MIT License](LICENSE). The original attribution remains in the license.
+
